@@ -1,3 +1,8 @@
+<!-- profile-editorial-cover -->
+<picture>
+  <img src=".github/project-cover.png" alt="Hindi-NER-NLP-Project by Ashmit Kundu" width="100%" />
+</picture>
+
 # Hindi Named Entity Recognition (NER) using BERT
 
 This repository contains a Named Entity Recognition (NER) model implementation for the Hindi language using the WikiAnn dataset and the `bert-base-multilingual-cased` model from HuggingFace Transformers. The goal is to identify named entities like persons, organizations, and locations in Hindi text.
