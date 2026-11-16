@@ -1,43 +1,33 @@
-<!-- profile-editorial-cover -->
-<picture>
-  <img src=".github/project-cover.png" alt="Hindi-NER-NLP-Project by Ashmit Kundu" width="100%" />
-</picture>
+# Hindi named entity recognition
 
-# Hindi Named Entity Recognition (NER) using BERT
+A college project: fine-tuning multilingual BERT (`bert-base-multilingual-cased`) to tag people, organisations and places in Hindi text, using the Hindi part of [WikiAnn](https://huggingface.co/datasets/unimelb-nlp/wikiann).
 
-This repository contains a Named Entity Recognition (NER) model implementation for the Hindi language using the WikiAnn dataset and the `bert-base-multilingual-cased` model from HuggingFace Transformers. The goal is to identify named entities like persons, organizations, and locations in Hindi text.
+## Result
 
----
+Measured on the WikiAnn Hindi **test** split with `seqeval` (entity-level):
 
-## Dataset
+| Entity | Precision | Recall | F1 |
+|---|---|---|---|
+| Person (PER) | 0.92 | 0.95 | 0.94 |
+| Organisation (ORG) | 0.88 | 0.90 | 0.89 |
+| Location (LOC) | 0.91 | 0.89 | 0.90 |
+| **Overall** | **0.91** | **0.92** | **0.91** |
 
-- **Source**: [WikiAnn (Hindi)](https://huggingface.co/datasets/unimelb-nlp/wikiann)
-- **Description**: WikiANN (sometimes called PAN-X) is a multilingual named entity recognition dataset consisting of Wikipedia articles annotated with LOC (location), PER (person), and ORG (organisation).
-- **Format**: Each sample contains a list of `tokens` and their associated `ner_tags`, following the IOB2 labeling format.
+Token accuracy: 0.95. Training used the train split for 10 epochs; the validation split was used for evaluation during training and the test split only once, at the end.
 
----
+## How it works
 
-## Model and Approach
+1. Load WikiAnn Hindi with Hugging Face `datasets` (IOB2 tags: `PER`, `ORG`, `LOC`).
+2. Tokenise with the mBERT tokenizer and carry each word's tag onto its sub-word tokens (special tokens are ignored in the loss).
+3. Fine-tune `AutoModelForTokenClassification` with the `Trainer` API (learning rate 2e-5, batch size 16, weight decay 0.01).
+4. Score predictions with `seqeval`.
 
-- **Tokenizer**: `bert-base-multilingual-cased`
-- **Model**: `AutoModelForTokenClassification` from HuggingFace Transformers
+## Run it
 
-### Process Overview:
-
-1. Load the dataset using the HuggingFace `datasets` library.
-2. Tokenize input text while aligning entity labels to subword tokens.
-3. Fine-tune the BERT model using the `Trainer` API.
-4. Evaluate the model using standard classification metrics.
-
----
-
-## Installation
-
-Install the required libraries using pip:
+Open `hindi ner nlp project.ipynb` (it was run on Kaggle with a GPU). Dependencies:
 
 ```bash
-pip install datasets
-pip install tokenizers
-pip install transformers
-pip install seqeval
-pip install --quiet "ipywidgets>=8,<9"
+pip install datasets transformers tokenizers seqeval "ipywidgets>=8,<9"
+```
+
+The notebook uses `datasets.load_metric`, which newer `datasets` releases removed; with a current install use `evaluate.load("seqeval")` instead.
