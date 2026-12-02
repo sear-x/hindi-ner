@@ -1,33 +1,47 @@
-# Hindi named entity recognition
+# Hindi Named Entity Recognition
 
-A college project: fine-tuning multilingual BERT (`bert-base-multilingual-cased`) to tag people, organisations and places in Hindi text, using the Hindi part of [WikiAnn](https://huggingface.co/datasets/unimelb-nlp/wikiann).
+Fine-tuning multilingual BERT (`bert-base-multilingual-cased`) on the Hindi split of [WikiAnn](https://huggingface.co/datasets/unimelb-nlp/wikiann) (`hi`) to tag Person (`PER`), Organisation (`ORG`), and Location (`LOC`) spans in Devanagari text using IOB2 labels.
 
-## Result
+![Training loss and validation token accuracy across 10 epochs](docs/training-curves.png)
 
-Measured on the WikiAnn Hindi **test** split with `seqeval` (entity-level):
+## Test-Split Results
 
-| Entity | Precision | Recall | F1 |
-|---|---|---|---|
-| Person (PER) | 0.92 | 0.95 | 0.94 |
-| Organisation (ORG) | 0.88 | 0.90 | 0.89 |
-| Location (LOC) | 0.91 | 0.89 | 0.90 |
-| **Overall** | **0.91** | **0.92** | **0.91** |
+Evaluated once on the WikiAnn Hindi **test** split using entity-level `seqeval` after 10 training epochs (3,130 steps):
 
-Token accuracy: 0.95. Training used the train split for 10 epochs; the validation split was used for evaluation during training and the test split only once, at the end.
+| Entity Class | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| Person (`PER`) | 0.918 | 0.954 | 0.935 | 1,481 |
+| Location (`LOC`) | 0.915 | 0.889 | 0.902 | 1,195 |
+| Organisation (`ORG`) | 0.878 | 0.905 | 0.891 | 986 |
+| **Overall Entity** | **0.906** | **0.919** | **0.913** | **3,662** |
 
-## How it works
+Token-level accuracy on the test split: **0.949** (`94.9%`).
 
-1. Load WikiAnn Hindi with Hugging Face `datasets` (IOB2 tags: `PER`, `ORG`, `LOC`).
-2. Tokenise with the mBERT tokenizer and carry each word's tag onto its sub-word tokens (special tokens are ignored in the loss).
-3. Fine-tune `AutoModelForTokenClassification` with the `Trainer` API (learning rate 2e-5, batch size 16, weight decay 0.01).
-4. Score predictions with `seqeval`.
+## Training Configuration
 
-## Run it
+| Parameter | Setting |
+|---|---|
+| Base Checkpoint | `bert-base-multilingual-cased` (`AutoModelForTokenClassification`) |
+| Label Scheme | 7 IOB2 tags (`O`, `B-PER`, `I-PER`, `B-ORG`, `I-ORG`, `B-LOC`, `I-LOC`) |
+| Subword Alignment | Word tags propagated across WordPiece sub-tokens via `word_ids()`, masking special tokens with `-100` |
+| Optimizer & Schedule | Hugging Face `Trainer` (`learning_rate=2e-5`, `batch_size=16`, `weight_decay=0.01`, `epochs=10`, final train loss `0.125`) |
 
-Open `hindi ner nlp project.ipynb` (it was run on Kaggle with a GPU). Dependencies:
+## Inference Example
 
-```bash
-pip install datasets transformers tokenizers seqeval "ipywidgets>=8,<9"
+From Cell 18 (`get_entities`) on raw Devanagari input (`"राहुल गांधी ने दिल्ली में एक रैली को संबोधित किया।"`):
+
+```text
+राहुल : B-PER
+गांधी : I-PER
+दिल्ली : B-LOC
 ```
 
-The notebook uses `datasets.load_metric`, which newer `datasets` releases removed; with a current install use `evaluate.load("seqeval")` instead.
+## Setup and Usage
+
+Executed originally on a Kaggle GPU runtime (`hindi ner nlp project.ipynb`):
+
+```bash
+pip install torch datasets transformers tokenizers seqeval scikit-learn seaborn matplotlib "ipywidgets>=8,<9"
+```
+
+Note: Newer `datasets` releases removed `datasets.load_metric`. When running on a modern environment, install `evaluate` and replace `load_metric("seqeval")` with `evaluate.load("seqeval")`.
